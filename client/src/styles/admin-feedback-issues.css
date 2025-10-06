@@ -1,0 +1,272 @@
+/* Admin Feedback & Issues Management Styles */
+
+/* Main Container */
+.admin-feedback-issues {
+  padding: 2rem;
+  background-color: #f7fafc;
+  min-height: 100vh;
+}
+
+/* Header */
+.admin-feedback-issues-header {
+  margin-bottom: 2rem;
+}
+
+.admin-feedback-issues-title h1 {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #1a202c;
+  margin-bottom: 0.5rem;
+}
+
+.admin-feedback-issues-title p {
+  color: #4a5568;
+  font-size: 1rem;
+}
+
+/* Tab Navigation */
+.admin-feedback-issues-tabs {
+  margin-bottom: 2rem;
+}
+
+.admin-tabs-nav {
+  display: flex;
+  background-color: #fff;
+  border-radius: 0.5rem;
+  padding: 0.25rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.admin-tab {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  border: none;
+  background: none;
+  border-radius: 0.375rem;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-weight: 500;
+  color: #4a5568;
+}
+
+.admin-tab:hover {
+  background-color: #f7fafc;
+  color: #2d3748;
+}
+
+.admin-tab.admin-tab-active {
+  background-color: #3182ce;
+  color: white;
+}
+
+.admin-tab span {
+  font-size: 0.9rem;
+}
+
+/* Tab Content */
+.admin-feedback-issues-content {
+  background-color: #f7fafc;
+  min-height: 400px;
+}
+
+/* Analytics Styles */
+.admin-feedback-issues-analytics {
+  padding: 1rem;
+}
+
+.admin-analytics-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.5rem;
+  margin-bottom: 3rem;
+}
+
+.admin-analytics-card {
+  background-color: #fff;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.admin-analytics-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.admin-analytics-icon {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.lucide-trending-up .admin-analytics-icon-svg {
+  color: white;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.lucide-bar-chart-3 .admin-analytics-icon-svg {
+  color: white;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.admin-analytics-content h3 {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: #1a202c;
+  margin-bottom: 0.5rem;
+}
+
+.admin-analytics-content p {
+  color: #4a5568;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.admin-analytics-metric {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #3182ce;
+}
+
+/* Charts */
+.admin-analytics-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+  gap: 2rem;
+}
+
+.admin-chart-placeholder {
+  background-color: #fff;
+  border-radius: 1rem;
+  padding: 2rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.admin-chart-placeholder h3 {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: #1a202c;
+  margin-bottom: 0.5rem;
+}
+
+.admin-chart-placeholder p {
+  color: #4a5568;
+  margin-bottom: 1.5rem;
+}
+
+.admin-chart-mock {
+  height: 200px;
+  background-color: #f7fafc;
+  border-radius: 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #4a5568;
+  font-size: 1.1rem;
+}
+
+/* Icon Sizes */
+.lucide-message-square {
+  width: 1rem;
+  height: 1rem;
+}
+
+.lucide-bug {
+  width: 1rem;
+  height: 1rem;
+}
+
+.lucide-bar-chart-3 {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .admin-feedback-issues {
+    padding: 1rem;
+  }
+  
+  .admin-tabs-nav {
+    flex-direction: column;
+  }
+  
+  .admin-tab {
+    justify-content: flex-start;
+  }
+  
+  .admin-analytics-cards {
+    grid-template-columns: 1fr;
+  }
+  
+  .admin-analytics-charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Loading State */
+.admin-feedback-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem;
+  text-align: center;
+}
+
+.admin-loading-spinner {
+  width: 50px;
+  height: 50px;
+  border: 4px solid #e2e8f0;
+  border-top: 4px solid #3182ce;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 1rem;
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.admin-feedback-loading h3 {
+  font-size: 1.5rem;
+  color: #1a202c;
+  margin-bottom: 0.5rem;
+}
+
+.admin-feedback-loading p {
+  color: #4a5568;
+  margin-bottom: 1.5rem;
+}
+
+/* Error State */
+.admin-feedback-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem;
+  text-align: center;
+}
+
+.admin-feedback-error h3 {
+  font-size: 1.5rem;
+  color: #e53e3e;
+  margin-bottom: 0.5rem;
+}
+
+.admin-feedback-error p {
+  color: #4a5568;
+  margin-bottom: 1.5rem;
+}
