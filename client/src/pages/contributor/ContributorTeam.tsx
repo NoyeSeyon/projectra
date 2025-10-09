@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../../state/AuthContext'
+import { api } from '../../services/api'
 import { 
   Users, 
   UserPlus,
@@ -11,7 +12,9 @@ import {
   Briefcase,
   Award,
   Clock,
-  CheckCircle
+  CheckCircle,
+  Loader2,
+  AlertCircle
 } from 'lucide-react'
 
 interface TeamMember {
@@ -35,81 +38,31 @@ interface TeamMember {
 export default function ContributorTeam() {
   const { user } = useAuth()
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
   const [searchTerm, setSearchTerm] = useState('')
   const [filterRole, setFilterRole] = useState<'All' | 'Team Leader' | 'Team Member'>('All')
   const [filterProject, setFilterProject] = useState<string>('All')
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null)
 
-  // Mock data - replace with actual API calls
   useEffect(() => {
-    const mockTeamMembers: TeamMember[] = [
-      {
-        id: '1',
-        name: 'John Smith',
-        email: 'john.smith@company.com',
-        role: 'Team Leader',
-        jobRole: 'Senior Developer',
-        project: 'E-commerce Platform',
-        status: 'active',
-        lastActive: '2 minutes ago',
-        tasksCompleted: 15,
-        tasksInProgress: 3,
-        joinDate: '2023-01-15',
-        skills: ['React', 'Node.js', 'MongoDB', 'TypeScript'],
-        phone: '+1 (555) 123-4567',
-        location: 'New York, NY'
-      },
-      {
-        id: '2',
-        name: 'Sarah Johnson',
-        email: 'sarah.johnson@company.com',
-        role: 'Team Member',
-        jobRole: 'Frontend Developer',
-        project: 'E-commerce Platform',
-        status: 'away',
-        lastActive: '1 hour ago',
-        tasksCompleted: 12,
-        tasksInProgress: 2,
-        joinDate: '2023-03-20',
-        skills: ['React', 'CSS', 'JavaScript', 'UI/UX'],
-        phone: '+1 (555) 234-5678',
-        location: 'San Francisco, CA'
-      },
-      {
-        id: '3',
-        name: 'Mike Chen',
-        email: 'mike.chen@company.com',
-        role: 'Team Member',
-        jobRole: 'Backend Developer',
-        project: 'Mobile App Development',
-        status: 'busy',
-        lastActive: '5 minutes ago',
-        tasksCompleted: 8,
-        tasksInProgress: 4,
-        joinDate: '2023-02-10',
-        skills: ['Python', 'Django', 'PostgreSQL', 'AWS'],
-        phone: '+1 (555) 345-6789',
-        location: 'Seattle, WA'
-      },
-      {
-        id: '4',
-        name: 'Emily Davis',
-        email: 'emily.davis@company.com',
-        role: 'Team Member',
-        jobRole: 'UI/UX Designer',
-        project: 'Data Analytics Dashboard',
-        status: 'active',
-        lastActive: 'Just now',
-        tasksCompleted: 6,
-        tasksInProgress: 1,
-        joinDate: '2023-04-05',
-        skills: ['Figma', 'Sketch', 'Adobe XD', 'Prototyping'],
-        phone: '+1 (555) 456-7890',
-        location: 'Austin, TX'
-      }
-    ]
-    setTeamMembers(mockTeamMembers)
+    fetchTeamMembers()
   }, [])
+
+  const fetchTeamMembers = async () => {
+    try {
+      setLoading(true)
+      setError(null)
+      
+      const response = await api.get('/contributor/team')
+      setTeamMembers(response.data.data || [])
+    } catch (err: any) {
+      console.error('Error fetching team members:', err)
+      setError(err.response?.data?.message || 'Failed to load team members')
+    } finally {
+      setLoading(false)
+    }
+  }
 
   const filteredMembers = teamMembers.filter(member => {
     const matchesSearch = member.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -144,19 +97,40 @@ export default function ContributorTeam() {
     return [...new Set(projects)]
   }
 
+  if (loading) {
+    return (
+      <div className="contributor-team">
+        <div className="contributor-loading">
+          <Loader2 className="w-8 h-8 animate-spin" />
+          <p>Loading team members...</p>
+        </div>
+      </div>
+    )
+  }
+
+  if (error) {
+    return (
+      <div className="contributor-team">
+        <div className="contributor-error">
+          <AlertCircle className="w-8 h-8 text-red-500" />
+          <p className="text-red-600">{error}</p>
+          <button 
+            onClick={fetchTeamMembers}
+            className="contributor-btn contributor-btn-primary"
+          >
+            Retry
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="contributor-team">
       <div className="contributor-team-header">
         <div className="contributor-page-title">
           <h1>Team Members</h1>
           <p>Connect with your team members and view their profiles</p>
-        </div>
-        
-        <div className="contributor-team-actions">
-          <button className="contributor-btn contributor-btn-primary">
-            <UserPlus className="w-4 h-4" />
-            Add Member
-          </button>
         </div>
       </div>
 

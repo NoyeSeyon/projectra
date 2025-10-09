@@ -7,7 +7,8 @@ import {
   updateTaskStatus as updateTaskStatusService,
   getAvailableTeamMembers as getAvailableTeamMembersService,
   getContributorDashboard as getContributorDashboardService,
-  getContributorProjectDetails as getContributorProjectDetailsService
+  getContributorProjectDetails as getContributorProjectDetailsService,
+  getContributorTeamMembers as getContributorTeamMembersService
 } from '../services/contributorService.js'
 
 /**
@@ -203,6 +204,29 @@ export const getContributorProjectDetails = async (req, res) => {
     res.status(error.message.includes('You do not have access') ? 403 : 500).json({
       success: false,
       message: 'Failed to retrieve project details',
+      error: error.message
+    })
+  }
+}
+
+// Get team members for contributor
+export const getContributorTeamMembers = async (req, res) => {
+  try {
+    const userId = req.user.id
+    
+    const teamMembers = await getContributorTeamMembersService(userId)
+    
+    res.status(200).json({
+      success: true,
+      data: teamMembers,
+      message: 'Team members retrieved successfully'
+    })
+    
+  } catch (error) {
+    console.error('Error getting team members:', error)
+    res.status(500).json({
+      success: false,
+      message: 'Failed to retrieve team members',
       error: error.message
     })
   }

@@ -7,7 +7,8 @@ import {
   updateTaskStatus,
   getAvailableTeamMembers,
   getContributorDashboard,
-  getContributorProjectDetails
+  getContributorProjectDetails,
+  getContributorTeamMembers
 } from '../controllers/contributor.controller.js'
 import { requireAuth } from '../middleware/auth.js'
 
@@ -28,6 +29,9 @@ router.get('/dashboard', getContributorDashboard)
 router.get('/projects', getContributorProjects)
 router.get('/projects/:projectId', getContributorProjectDetails)
 router.get('/projects/:projectId/team-members', getAvailableTeamMembers)
+
+// Team-related routes
+router.get('/team', getContributorTeamMembers)
 
 // Task-related routes
 router.get('/tasks', getContributorTasks)

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Team Members API</title>
+</head>
+<body>
+    <h1>Test Team Members API</h1>
+    <button onclick="testAPI()">Test API</button>
+    <div id="result"></div>
+
+    <script>
+        async function testAPI() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = 'Testing...';
+            
+            try {
+                // First, try to login
+                const loginResponse = await fetch('http://localhost:3000/api/auth/login', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        email: 'kajan@gmail.com',
+                        password: 'Kajan123!'
+                    })
+                });
+                
+                const loginData = await loginResponse.json();
+                console.log('Login response:', loginData);
+                
+                if (loginData.success && loginData.data.accessToken) {
+                    // Now test the team members API
+                    const teamResponse = await fetch('http://localhost:3000/api/contributor/team', {
+                        method: 'GET',
+                        headers: {
+                            'Authorization': `Bearer ${loginData.data.accessToken}`,
+                            'Content-Type': 'application/json',
+                        }
+                    });
+                    
+                    const teamData = await teamResponse.json();
+                    console.log('Team response:', teamData);
+                    
+                    resultDiv.innerHTML = `
+                        <h2>Login Result:</h2>
+                        <pre>${JSON.stringify(loginData, null, 2)}</pre>
+                        <h2>Team Members Result:</h2>
+                        <pre>${JSON.stringify(teamData, null, 2)}</pre>
+                    `;
+                } else {
+                    resultDiv.innerHTML = `<h2>Login Failed:</h2><pre>${JSON.stringify(loginData, null, 2)}</pre>`;
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                resultDiv.innerHTML = `<h2>Error:</h2><p>${error.message}</p>`;
+            }
+        }
+    </script>
+</body>
+</html>

@@ -41,12 +41,12 @@ export const getContributorProjects = async (userId) => {
         const totalTasks = await Task.countDocuments({ projectId: project._id })
         const completedTasks = await Task.countDocuments({ 
           projectId: project._id, 
-          status: 'Done' 
+          status: 'Completed' 
         })
         const overdueTasks = await Task.countDocuments({
           projectId: project._id,
           dueDate: { $lt: new Date() },
-          status: { $ne: 'Done' }
+          status: { $ne: 'Completed' }
         })
         
         return {
@@ -89,12 +89,12 @@ export const getContributorProjects = async (userId) => {
       const totalTasks = await Task.countDocuments({ projectId: project._id })
       const completedTasks = await Task.countDocuments({ 
         projectId: project._id, 
-        status: 'Done' 
+        status: 'Completed' 
       })
       const overdueTasks = await Task.countDocuments({
         projectId: project._id,
         dueDate: { $lt: new Date() },
-        status: { $ne: 'Done' }
+        status: { $ne: 'Completed' }
       })
       
       return {
@@ -127,7 +127,7 @@ export const getContributorTasks = async (userId, filters = {}) => {
     const { status, projectId, priority, limit = 50, offset = 0 } = filters
     
     // Build query filters
-    const query = { assignee: userId }
+    const query = { assigneeId: userId }
     
     if (status) query.status = status
     if (projectId) query.projectId = projectId
@@ -136,8 +136,8 @@ export const getContributorTasks = async (userId, filters = {}) => {
     // Get tasks with project information
     const tasks = await Task.find(query)
       .populate('projectId', 'name description')
-      .populate('assignee', 'firstName lastName')
-      .populate('createdBy', 'firstName lastName')
+      .populate('assigneeId', 'firstName lastName')
+      .populate('assignedBy', 'firstName lastName')
       .sort({ dueDate: 1, priority: -1 })
       .limit(limit)
       .skip(offset)
@@ -145,7 +145,7 @@ export const getContributorTasks = async (userId, filters = {}) => {
     // Add additional task information
     const tasksWithDetails = tasks.map(task => ({
       ...task.toObject(),
-      isOverdue: task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'completed',
+      isOverdue: task.dueDate && new Date(task.dueDate) < new Date() && task.status !== 'Completed',
       daysUntilDue: task.dueDate ? Math.ceil((new Date(task.dueDate) - new Date()) / (1000 * 60 * 60 * 24)) : null,
       progress: task.estimatedHours > 0 ? Math.round((task.actualHours / task.estimatedHours) * 100) : 0
     }))
@@ -348,7 +348,7 @@ export const updateTaskStatus = async (taskId, status, userId, additionalData = 
     }
     
     // Check permissions
-    const isAssignee = task.assignee.toString() === userId
+    const isAssignee = task.assigneeId.toString() === userId
     const isTeamLeader = await TeamMember.findOne({
       userId: userId,
       teamId: task.projectId.teamId,
@@ -371,8 +371,8 @@ export const updateTaskStatus = async (taskId, status, userId, additionalData = 
       updateData.notes = notes
     }
     
-    if (status === 'completed') {
-      updateData.completedAt = new Date()
+    if (status === 'Completed') {
+      updateData.completedDate = new Date()
       updateData.completedBy = userId
     }
     
@@ -383,17 +383,17 @@ export const updateTaskStatus = async (taskId, status, userId, additionalData = 
       { new: true }
     )
     .populate('projectId', 'name')
-    .populate('assignee', 'firstName lastName')
+    .populate('assigneeId', 'firstName lastName')
     .populate('completedBy', 'firstName lastName')
     
     // Send notifications for status changes
     try {
-      if (status === 'completed') {
+      if (status === 'Completed') {
         await sendNotification('task_completed', {
           taskId: taskId,
           projectId: task.projectId._id,
           completedBy: userId,
-          assignee: task.assignee,
+          assignee: task.assigneeId,
           taskTitle: task.title
         })
         
@@ -401,10 +401,10 @@ export const updateTaskStatus = async (taskId, status, userId, additionalData = 
           type: 'task_completed',
           message: `Task completed: ${task.title}`,
           completedBy: userId,
-          assignee: task.assignee
+          assignee: task.assigneeId
         })
-      } else if (status === 'in-progress') {
-        await sendSlackNotification('personal', task.assignee, {
+      } else if (status === 'In Progress') {
+        await sendSlackNotification('personal', task.assigneeId, {
           type: 'task_started',
           message: `Task started: ${task.title}`,
           taskId: taskId,
@@ -460,13 +460,13 @@ export const getAvailableTeamMembers = async (projectId, userId) => {
     // Get current task assignments for workload calculation
     const currentTasks = await Task.find({
       projectId: projectId,
-      status: { $in: ['To Do', 'In Progress'] }
+      status: { $in: ['Not Started', 'In Progress'] }
     })
     
     // Calculate workload for each member
     const membersWithWorkload = teamMembers.map(member => {
       const memberTasks = currentTasks.filter(task => 
-        task.assignee.toString() === member.userId._id.toString()
+        task.assigneeId.toString() === member.userId._id.toString()
       )
       
       const overdueTasks = memberTasks.filter(task => 
@@ -525,25 +525,25 @@ export const getContributorDashboard = async (userId) => {
         const fallbackProjectIds = fallbackProjects.map(p => p._id)
         
         const totalTasks = await Task.countDocuments({ 
-          assignee: userId,
+          assigneeId: userId,
           projectId: { $in: fallbackProjectIds }
         })
         
         const completedTasks = await Task.countDocuments({ 
-          assignee: userId,
+          assigneeId: userId,
           projectId: { $in: fallbackProjectIds },
-          status: 'Done' 
+          status: 'Completed' 
         })
         
         const overdueTasks = await Task.countDocuments({
-          assignee: userId,
+          assigneeId: userId,
           projectId: { $in: fallbackProjectIds },
           dueDate: { $lt: new Date() },
-          status: { $ne: 'Done' }
+          status: { $ne: 'Completed' }
         })
         
         const inProgressTasks = await Task.countDocuments({
-          assignee: userId,
+          assigneeId: userId,
           projectId: { $in: fallbackProjectIds },
           status: 'In Progress'
         })
@@ -565,7 +565,7 @@ export const getContributorDashboard = async (userId) => {
         
         // Get recent tasks
         const recentTasks = await Task.find({ 
-          assignee: userId,
+          assigneeId: userId,
           projectId: { $in: fallbackProjectIds }
         })
           .populate('projectId', 'name')
@@ -584,24 +584,24 @@ export const getContributorDashboard = async (userId) => {
         
         // Calculate performance metrics
         const thisMonthTasks = await Task.find({
-          assignee: userId,
+          assigneeId: userId,
           projectId: { $in: fallbackProjectIds },
           createdAt: { $gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) }
         })
         
-        const thisMonthCompleted = thisMonthTasks.filter(task => task.status === 'Done')
+        const thisMonthCompleted = thisMonthTasks.filter(task => task.status === 'Completed')
         const completionRate = thisMonthTasks.length > 0 ? 
           Math.round((thisMonthCompleted.length / thisMonthTasks.length) * 100) : 0
         
         // Get upcoming deadlines
         const upcomingDeadlines = await Task.find({
-          assignee: userId,
+          assigneeId: userId,
           projectId: { $in: fallbackProjectIds },
           dueDate: { 
             $gte: new Date(), 
             $lte: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) 
           },
-          status: { $ne: 'Done' }
+          status: { $ne: 'Completed' }
         })
         .populate('projectId', 'name')
         .sort({ dueDate: 1 })
@@ -634,25 +634,25 @@ export const getContributorDashboard = async (userId) => {
     
     // Get tasks assigned to this user across all their projects
     const totalTasks = await Task.countDocuments({ 
-      assignee: userId,
+      assigneeId: userId,
       projectId: { $in: projectIds }
     })
     
     const completedTasks = await Task.countDocuments({ 
-      assignee: userId,
+      assigneeId: userId,
       projectId: { $in: projectIds },
-      status: 'Done' 
+      status: 'Completed' 
     })
     
     const overdueTasks = await Task.countDocuments({
-      assignee: userId,
+      assigneeId: userId,
       projectId: { $in: projectIds },
       dueDate: { $lt: new Date() },
-      status: { $ne: 'Done' }
+      status: { $ne: 'Completed' }
     })
     
     const inProgressTasks = await Task.countDocuments({
-      assignee: userId,
+      assigneeId: userId,
       projectId: { $in: projectIds },
       status: 'In Progress'
     })
@@ -671,7 +671,7 @@ export const getContributorDashboard = async (userId) => {
     
     // Get recent tasks
     const recentTasks = await Task.find({ 
-      assignee: userId,
+      assigneeId: userId,
       projectId: { $in: projectIds }
     })
       .populate('projectId', 'name')
@@ -691,24 +691,24 @@ export const getContributorDashboard = async (userId) => {
     
     // Calculate performance metrics
     const thisMonthTasks = await Task.find({
-      assignee: userId,
+      assigneeId: userId,
       projectId: { $in: projectIds },
       createdAt: { $gte: new Date(new Date().getFullYear(), new Date().getMonth(), 1) }
     })
     
-    const thisMonthCompleted = thisMonthTasks.filter(task => task.status === 'Done')
+    const thisMonthCompleted = thisMonthTasks.filter(task => task.status === 'Completed')
     const completionRate = thisMonthTasks.length > 0 ? 
       Math.round((thisMonthCompleted.length / thisMonthTasks.length) * 100) : 0
     
     // Get upcoming deadlines (next 7 days)
     const upcomingDeadlines = await Task.find({
-      assignee: userId,
+      assigneeId: userId,
       projectId: { $in: projectIds },
       dueDate: { 
         $gte: new Date(), 
         $lte: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) 
       },
-      status: { $ne: 'Done' }
+      status: { $ne: 'Completed' }
     })
     .populate('projectId', 'name')
     .sort({ dueDate: 1 })
@@ -772,12 +772,12 @@ export const getContributorProjectDetails = async (projectId, userId) => {
     
     // Team Members can only see their own tasks, Team Leaders can see all tasks
     if (teamMembership.role === 'Team Member') {
-      tasksQuery.assignee = userId
+      tasksQuery.assigneeId = userId
     }
     
     const tasks = await Task.find(tasksQuery)
-      .populate('assignee', 'firstName lastName')
-      .populate('createdBy', 'firstName lastName')
+      .populate('assigneeId', 'firstName lastName')
+      .populate('assignedBy', 'firstName lastName')
       .sort({ createdAt: -1 })
     
     // Get team members (only for Team Leaders)
@@ -795,12 +795,12 @@ export const getContributorProjectDetails = async (projectId, userId) => {
     const totalTasks = await Task.countDocuments({ projectId: projectId })
     const completedTasks = await Task.countDocuments({ 
       projectId: projectId, 
-      status: 'completed' 
+      status: 'Completed' 
     })
     const overdueTasks = await Task.countDocuments({
       projectId: projectId,
       dueDate: { $lt: new Date() },
-      status: { $ne: 'completed' }
+      status: { $ne: 'Completed' }
     })
     
     return {
@@ -848,6 +848,137 @@ export const getUserProjectRole = async (userId, projectId) => {
 }
 
 /**
+ * Get team members for a contributor across all their projects
+ * @param {string} userId - User ID
+ * @returns {Promise<Array>} Array of team members with project information
+ */
+export const getContributorTeamMembers = async (userId) => {
+  try {
+    console.log(`🔍 Getting team members for contributor: ${userId}`)
+    
+    // Get projects where user is a contributor
+    const contributorProjects = await ContributorProject.find({ 
+      contributor: userId,
+      status: 'active' 
+    }).populate('project', 'name description status')
+    
+    console.log(`📊 Found ${contributorProjects.length} ContributorProject entries`)
+    
+    if (contributorProjects.length === 0) {
+      // Fallback to Project.teamMembers
+      const fallbackProjects = await Project.find({
+        'teamMembers.userId': userId,
+        status: { $nin: ['Completed', 'Cancelled'] }
+      }).populate('teamMembers.userId', 'firstName lastName email jobRole')
+      
+      console.log(`📊 Found ${fallbackProjects.length} projects in Project.teamMembers fallback`)
+      
+      if (fallbackProjects.length === 0) {
+        return []
+      }
+      
+      // Get all team members from fallback projects
+      const allTeamMembers = []
+      for (const project of fallbackProjects) {
+        for (const teamMember of project.teamMembers) {
+          if (teamMember.userId._id.toString() !== userId.toString()) {
+            // Get task statistics for this team member
+            const totalTasks = await Task.countDocuments({ 
+              assigneeId: teamMember.userId._id,
+              projectId: project._id 
+            })
+            const completedTasks = await Task.countDocuments({ 
+              assigneeId: teamMember.userId._id,
+              projectId: project._id,
+              status: 'Completed' 
+            })
+            const inProgressTasks = await Task.countDocuments({ 
+              assigneeId: teamMember.userId._id,
+              projectId: project._id,
+              status: 'In Progress' 
+            })
+            
+            allTeamMembers.push({
+              id: teamMember.userId._id.toString(),
+              name: `${teamMember.userId.firstName} ${teamMember.userId.lastName}`,
+              email: teamMember.userId.email,
+              role: teamMember.role === 'Contributor' ? 'Team Member' : teamMember.role,
+              jobRole: teamMember.userId.jobRole || 'Developer',
+              project: project.name,
+              status: 'active', // Default status
+              lastActive: 'Recently',
+              tasksCompleted: completedTasks,
+              tasksInProgress: inProgressTasks,
+              joinDate: teamMember.assignedDate || new Date(),
+              skills: ['React', 'Node.js', 'JavaScript'], // Default skills
+              phone: null,
+              location: null
+            })
+          }
+        }
+      }
+      
+      return allTeamMembers
+    }
+    
+    // Get all team members from ContributorProject entries
+    const allTeamMembers = []
+    const projectIds = contributorProjects.map(cp => cp.project._id)
+    
+    // Get all contributors for these projects
+    const allContributors = await ContributorProject.find({
+      project: { $in: projectIds },
+      status: 'active'
+    }).populate('contributor', 'firstName lastName email jobRole')
+    .populate('project', 'name description status')
+    
+    for (const contributor of allContributors) {
+      if (contributor.contributor._id.toString() !== userId.toString()) {
+        // Get task statistics for this contributor
+        const totalTasks = await Task.countDocuments({ 
+          assigneeId: contributor.contributor._id,
+          projectId: contributor.project._id 
+        })
+        const completedTasks = await Task.countDocuments({ 
+          assigneeId: contributor.contributor._id,
+          projectId: contributor.project._id,
+          status: 'Completed' 
+        })
+        const inProgressTasks = await Task.countDocuments({ 
+          assigneeId: contributor.contributor._id,
+          projectId: contributor.project._id,
+          status: 'In Progress' 
+        })
+        
+        allTeamMembers.push({
+          id: contributor.contributor._id.toString(),
+          name: `${contributor.contributor.firstName} ${contributor.contributor.lastName}`,
+          email: contributor.contributor.email,
+          role: contributor.role,
+          jobRole: contributor.contributor.jobRole || 'Developer',
+          project: contributor.project.name,
+          status: 'active', // Default status
+          lastActive: 'Recently',
+          tasksCompleted: completedTasks,
+          tasksInProgress: inProgressTasks,
+          joinDate: contributor.assignedAt || new Date(),
+          skills: ['React', 'Node.js', 'JavaScript'], // Default skills
+          phone: null,
+          location: null
+        })
+      }
+    }
+    
+    console.log(`📊 Found ${allTeamMembers.length} team members`)
+    return allTeamMembers
+    
+  } catch (error) {
+    console.error('Error in getContributorTeamMembers service:', error)
+    throw new Error('Failed to retrieve team members')
+  }
+}
+
+/**
  * Check if user can perform action on task
  * @param {string} userId - User ID
  * @param {string} taskId - Task ID
@@ -862,7 +993,7 @@ export const canUserPerformTaskAction = async (userId, taskId, action) => {
     const userRole = await getUserProjectRole(userId, task.projectId._id)
     if (!userRole) return false
     
-    const isAssignee = task.assignee.toString() === userId
+    const isAssignee = task.assigneeId.toString() === userId
     const isTeamLeader = userRole === 'Team Leader'
     
     switch (action) {
